@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro - Derin Odak</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600;800&display=swap');
+        
+        :root {
+            --bg-color: #000000;
+            --card-bg: #0a0a0a;
+            --border-color: #1a1a1a;
+            --accent-pomodoro: #ff4d4d;
+            --accent-short: #00f2ff;
+            --accent-long: #7d5fff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .timer-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-ring {
+            transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .btn-active {
+            background-color: #1a1a1a;
+            color: #ffffff !important;
+            border: 1px solid #333333;
+        }
+
+        .mode-btn {
+            color: #555555;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover {
+            color: #ffffff;
+        }
+
+        /* Neon Glowing Effects */
+        .neon-pomodoro { stroke: var(--accent-pomodoro); filter: drop-shadow(0 0 8px var(--accent-pomodoro)); }
+        .neon-short { stroke: var(--accent-short); filter: drop-shadow(0 0 8px var(--accent-short)); }
+        .neon-long { stroke: var(--accent-long); filter: drop-shadow(0 0 8px var(--accent-long)); }
+
+        .task-item {
+            background: #0d0d0d;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-2px);
+            border-color: #333;
+        }
+
+        .completed-text {
+            opacity: 0.3;
+            text-decoration: line-through;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #333; }
+
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        .animate-pulse-slow { animation: pulse-slow 3s infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 md:p-8">
+
+    <div class="max-w-5xl w-full flex flex-col md:flex-row gap-10 items-stretch">
+        
+        <!-- Main Timer Section -->
+        <div class="w-full md:w-5/12 flex flex-col justify-center">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-extrabold tracking-[0.3em] uppercase mb-2">Focus</h1>
+                <p id="status-text" class="text-[10px] uppercase tracking-[0.4em] text-gray-500 font-semibold">Derin Odaklanma Modu</p>
+            </div>
+
+            <div class="timer-card rounded-[3rem] p-10 flex flex-col items-center">
+                <!-- Mode Switcher -->
+                <div class="flex w-full justify-between mb-10 bg-black p-1.5 rounded-2xl border border-[#1a1a1a]">
+                    <button onclick="setMode('pomodoro')" id="btn-pomodoro" class="mode-btn flex-1 py-2 rounded-xl text-[10px] font-bold btn-active uppercase tracking-tighter">Pomodoro</button>
+                    <button onclick="setMode('short')" id="btn-short" class="mode-btn flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-tighter">Mola</button>
+                    <button onclick="setMode('long')" id="btn-long" class="mode-btn flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-tighter">Uzun</button>
+                </div>
+
+                <!-- Timer Visual -->
+                <div class="relative flex justify-center items-center mb-10">
+                    <svg class="w-64 h-64 md:w-72 md:h-72">
+                        <circle cx="50%" cy="50%" r="45%" stroke="#111111" stroke-width="2" fill="transparent"/>
+                        <circle id="progress-circle" cx="50%" cy="50%" r="45%" stroke-width="4" fill="transparent" 
+                                class="progress-ring neon-pomodoro" stroke-dasharray="816" stroke-dashoffset="0" stroke-linecap="round"/>
+                    </svg>
+                    <div class="absolute flex flex-col items-center">
+                        <span class="text-7xl md:text-8xl font-thin tracking-tighter" id="timer-display">25:00</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="w-full space-y-4">
+                    <button id="start-btn" onclick="toggleTimer()" class="w-full bg-white text-black font-black py-5 rounded-2xl text-xs tracking-[0.3em] uppercase transition-all hover:bg-gray-200 active:scale-95 shadow-xl">
+                        BAŞLAT
+                    </button>
+                    <button onclick="resetTimer()" class="w-full text-[10px] tracking-[0.3em] uppercase opacity-20 hover:opacity-100 transition-opacity py-2">
+                        Sıfırla
+                    </button>
+                </div>
+                
+                <div class="mt-8 flex items-center space-x-4 opacity-20">
+                    <div class="h-[1px] w-10 bg-white"></div>
+                    <p class="text-[9px] uppercase tracking-widest font-bold">Seans: <span id="sessions-count">0</span></p>
+                    <div class="h-[1px] w-10 bg-white"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task Management Section -->
+        <div class="w-full md:w-7/12">
+            <div class="timer-card rounded-[3rem] p-10 h-full flex flex-col">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-xs font-black uppercase tracking-[0.3em] flex items-center">
+                        <span class="w-2 h-2 bg-white rounded-full mr-3 animate-pulse-slow"></span>
+                        Görev Listesi
+                    </h2>
+                    <span id="task-stats" class="text-[9px] uppercase opacity-40">0 Tamamlandı</span>
+                </div>
+
+                <!-- Task Input Area -->
+                <div class="relative mb-8">
+                    <input type="text" id="task-input" placeholder="Sıradaki görevin nedir?" 
+                           class="w-full bg-black border border-[#1a1a1a] rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-[#444] transition-all pr-16 placeholder:text-gray-700">
+                    <button onclick="addTask()" class="absolute right-3 top-2 bg-white text-black w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-200 transition-all active:scale-90">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Task List Scroll Area -->
+                <div id="task-list" class="flex-grow space-y-4 overflow-y-auto max-h-[450px] pr-2 custom-scroll">
+                    <div class="flex flex-col items-center justify-center py-20 opacity-10 space-y-4" id="empty-state">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+                        </svg>
+                        <p class="text-[10px] uppercase tracking-[0.2em] font-bold">Odaklanacak bir görev ekle</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Notification Overlay -->
+    <div id="alert-box" class="fixed top-10 left-1/2 -translate-x-1/2 bg-[#0a0a0a] border border-[#333] text-white px-10 py-6 rounded-3xl shadow-2xl hidden z-50 flex flex-col items-center space-y-4 min-w-[300px]">
+        <div class="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/>
+            </svg>
+        </div>
+        <span id="alert-msg" class="text-sm font-bold tracking-tight text-center uppercase"></span>
+        <button onclick="closeAlert()" class="text-[10px] font-black uppercase tracking-[0.3em] bg-white text-black px-6 py-2 rounded-lg hover:bg-gray-300 transition-all">Devam Et</button>
+    </div>
+
+    <script>
+        // --- Timer Core Logic ---
+        let timeLeft = 25 * 60;
+        let timerId = null;
+        let currentMode = 'pomodoro';
+        let totalSessions = 0;
+        let isRunning = false;
+
+        const modes = {
+            pomodoro: { time: 25 * 60, neon: 'neon-pomodoro', text: 'Derin Odaklanma Modu' },
+            short: { time: 5 * 60, neon: 'neon-short', text: 'Kısa Dinlenme Arası' },
+            long: { time: 15 * 60, neon: 'neon-long', text: 'Uzun Toparlanma Arası' }
+        };
+
+        const timerDisplay = document.getElementById('timer-display');
+        const startBtn = document.getElementById('start-btn');
+        const progressCircle = document.getElementById('progress-circle');
+        const statusText = document.getElementById('status-text');
+        const sessionsCount = document.getElementById('sessions-count');
+        const alertBox = document.getElementById('alert-box');
+        
+        // Dynamic radius calculation
+        const radius = 256 * 0.45; // 45% of width
+        const circumference = 2 * Math.PI * 130; // approx for stroke calculation
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const total = modes[currentMode].time;
+            const offset = 816 - (timeLeft / total) * 816; // 816 is SVG dasharray constant here
+            progressCircle.style.strokeDashoffset = offset;
+            document.title = `${timerDisplay.textContent} - Focus`;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerId);
+                startBtn.textContent = 'BAŞLAT';
+                startBtn.className = startBtn.className.replace('bg-gray-500', 'bg-white').replace('text-white', 'text-black');
+            } else {
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    if (timeLeft <= 0) finishSession();
+                }, 1000);
+                startBtn.textContent = 'DURAKLAT';
+                startBtn.className = "w-full bg-gray-500 text-white font-black py-5 rounded-2xl text-xs tracking-[0.3em] uppercase transition-all active:scale-95 shadow-xl";
+            }
+            isRunning = !isRunning;
+        }
+
+        function finishSession() {
+            clearInterval(timerId);
+            isRunning = false;
+            startBtn.textContent = 'BAŞLAT';
+            if (currentMode === 'pomodoro') {
+                totalSessions++;
+                sessionsCount.textContent = totalSessions;
+                showAlert("SEANS TAMAMLANDI! MOLA ZAMANI.");
+            } else {
+                showAlert("MOLA BİTTİ! ODAKLANMAYA HAZIR MISIN?");
+            }
+            resetTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            isRunning = false;
+            timeLeft = modes[currentMode].time;
+            startBtn.textContent = 'BAŞLAT';
+            startBtn.className = "w-full bg-white text-black font-black py-5 rounded-2xl text-xs tracking-[0.3em] uppercase transition-all hover:bg-gray-200 active:scale-95 shadow-xl";
+            updateDisplay();
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            statusText.textContent = modes[mode].text;
+            ['pomodoro', 'short', 'long'].forEach(m => document.getElementById(`btn-${m}`).classList.remove('btn-active'));
+            document.getElementById(`btn-${mode}`).classList.add('btn-active');
+            progressCircle.className.baseVal = `progress-ring ${modes[mode].neon}`;
+            resetTimer();
+        }
+
+        function showAlert(msg) {
+            document.getElementById('alert-msg').textContent = msg;
+            alertBox.classList.remove('hidden');
+            // Sound feedback
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = context.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, context.currentTime); // C5
+                const gain = context.createGain();
+                gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 1.5);
+                osc.connect(gain);
+                gain.connect(context.destination);
+                osc.start();
+                osc.stop(context.currentTime + 1.5);
+            } catch(e) {}
+        }
+
+        function closeAlert() { alertBox.classList.add('hidden'); }
+
+        // --- Task List Logic ---
+        const taskInput = document.getElementById('task-input');
+        const taskList = document.getElementById('task-list');
+        const emptyState = document.getElementById('empty-state');
+        const taskStats = document.getElementById('task-stats');
+
+        function updateTaskStats() {
+            const total = taskList.querySelectorAll('.task-item').length;
+            const completed = taskList.querySelectorAll('.completed-text').length;
+            taskStats.textContent = `${completed}/${total} Tamamlandı`;
+        }
+
+        function addTask() {
+            const text = taskInput.value.trim();
+            if (!text) return;
+
+            emptyState.classList.add('hidden');
+            
+            const taskDiv = document.createElement('div');
+            taskDiv.className = 'task-item p-5 rounded-2xl flex items-center justify-between group';
+            taskDiv.innerHTML = `
+                <div class="flex items-center space-x-4 flex-grow cursor-pointer" onclick="toggleTask(this)">
+                    <div class="w-5 h-5 border border-[#333] rounded-lg flex items-center justify-center check-box transition-all">
+                        <div class="w-2.5 h-2.5 bg-white rounded-sm hidden check-mark"></div>
+                    </div>
+                    <span class="text-sm tracking-tight font-medium task-text">${text}</span>
+                </div>
+                <button onclick="removeTask(this.parentElement)" class="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-rose-500 transition-all p-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                    </svg>
+                </button>
+            `;
+            
+            taskList.insertBefore(taskDiv, taskList.firstChild);
+            taskInput.value = '';
+            updateTaskStats();
+        }
+
+        function toggleTask(element) {
+            const text = element.querySelector('.task-text');
+            const checkMark = element.querySelector('.check-mark');
+            const checkBox = element.querySelector('.check-box');
+            
+            text.classList.toggle('completed-text');
+            checkMark.classList.toggle('hidden');
+            checkBox.style.borderColor = text.classList.contains('completed-text') ? '#fff' : '#333';
+            updateTaskStats();
+        }
+
+        function removeTask(element) {
+            element.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => {
+                element.remove();
+                if (taskList.querySelectorAll('.task-item').length === 0) {
+                    emptyState.classList.remove('hidden');
+                }
+                updateTaskStats();
+            }, 200);
+        }
+
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
